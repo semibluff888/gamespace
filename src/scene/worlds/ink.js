@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { LIGHT, NOISE, PLANET_VERT, color, fbmDefine, sphereSegments } from './common.js';
 
-/** 鬼灭格斗：墨色星球 + 金箔裂纹 + 余烬旋涡 + 水蓝 / 雷金两道对冲刀光 */
+/** KOF2077（格斗）：墨色星球 + 金箔裂纹 + 余烬旋涡 + 水蓝 / 雷金两道对冲刀光 */
 const PLANET_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uHover;

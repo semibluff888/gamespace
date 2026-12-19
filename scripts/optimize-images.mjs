@@ -8,9 +8,8 @@
  *
  * captures/（不进 Git）：从线上版本 / 游戏工程实际渲染出来的截图原图，以及当时用的截图脚本：
  *   captures/poker/capture-poker.cjs   以游客进入本地运行的线上版本 → 建房、加 AI、自动跟注，连拍一整手牌
- *   captures/duel/capture_castle.gd    在格斗工程里渲染无限城地图上的必杀瞬间（只读工程，图片写到外部目录）
- *   captures/duel/capture_title_opening.gd  渲染主界面与无限城开场「第壹回合 → 全集中 → 开战」
- *   captures/duel/capture_ranged.gd    拉开距离渲染远程放波（水面斩·重 / 空式·重），两名角色完整入镜
+ *   captures/duel/capture_kof2077.gd   在 KOF2077 工程的临时副本里渲染各地图的奥义 / MAX、主界面、选人（用法见文件头）
+ *   captures/duel/ 下其余 capture_*.gd 与不带 kof- 前缀的图是改名前（鬼灭之刃：宿命对决）的旧素材
  */
 import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
@@ -49,15 +48,15 @@ const SOURCES = {
       `${RAINROT}/captures/13_nurse_morgue.png`,
     ],
   },
-  // 炭治郎超必杀「水之呼吸·拾之型 生生流转」→ 远距离放波「壹之型 水面斩·重」（都在无限城）→ 主界面 → 选人界面
-  // （capture_castle.gd 的 t-super-062、capture_ranged.gd 的 t-236C-052：双方相距 310，两名角色都完整入镜）
+  // KOF2077 v1.0.1：炭治郎奥义「生生流转」（无限城）→ 主界面 → 选人 → 露西「单分子线·远袭」远距离命中（夜之城）
+  // （capture_kof2077.gd 的 tanjiro-super-063、home-snow、select-lucy-akaza、lucy-236C-063）
   duel: {
-    cover: `${CAPTURES}/duel/tanjiro-super.jpg`,
+    cover: `${CAPTURES}/duel/kof-tanjiro-super.jpg`,
     shots: [
-      `${CAPTURES}/duel/tanjiro-super.jpg`,
-      `${CAPTURES}/duel/tanjiro-236C.jpg`,
-      `${CAPTURES}/duel/main-menu.jpg`,
-      `${CAPTURES}/duel/select.webp`,
+      `${CAPTURES}/duel/kof-tanjiro-super.jpg`,
+      `${CAPTURES}/duel/kof-home.jpg`,
+      `${CAPTURES}/duel/kof-select.jpg`,
+      `${CAPTURES}/duel/kof-lucy-wire.jpg`,
     ],
   },
 };
