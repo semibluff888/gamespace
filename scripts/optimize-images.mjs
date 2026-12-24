@@ -10,6 +10,7 @@
  *   captures/poker/capture-poker.cjs   以游客进入本地运行的线上版本 → 建房、加 AI、自动跟注，连拍一整手牌
  *   captures/duel/capture_kof2077.gd   在 KOF2077 工程的临时副本里渲染各地图的奥义 / MAX、主界面、选人（用法见文件头）
  *   captures/duel/ 下其余 capture_*.gd 与不带 kof- 前缀的图是改名前（鬼灭之刃：宿命对决）的旧素材
+ *   captures/swift/                    雨燕·夜上海的固定机位截图，由该项目的 npm run shots 渲染（J:/Project/run-game/artifacts/shots，同名文件）
  */
 import sharp from 'sharp';
 import { mkdir } from 'node:fs/promises';
@@ -57,6 +58,16 @@ const SOURCES = {
       `${CAPTURES}/duel/kof-home.jpg`,
       `${CAPTURES}/duel/kof-select.jpg`,
       `${CAPTURES}/duel/kof-lucy-wire.jpg`,
+    ],
+  },
+  // 陆家嘴炮艇追击 → 弄堂灯笼街 → 列车脱轨荡过黄浦江 → 破晓飞越云海
+  swift: {
+    cover: `${CAPTURES}/swift/c3_0495.jpg`,
+    shots: [
+      `${CAPTURES}/swift/c3_0495.jpg`,
+      `${CAPTURES}/swift/c1_0255.jpg`,
+      `${CAPTURES}/swift/c2_0655.jpg`,
+      `${CAPTURES}/swift/c4_1250.jpg`,
     ],
   },
 };

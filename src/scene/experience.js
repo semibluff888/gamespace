@@ -215,21 +215,25 @@ export async function createExperience(opts) {
     return [...labelTags(w), ...(w.game.badges || []).map((b) => ({ text: b, tone: 'gold' }))];
   }
 
+  // 窄屏标签只有一行名字的位置：用短名，免得长名字压到旁边的星球而被淡化（全名在档案里）
+  const isNarrow = () => window.innerWidth <= 760;
+  let narrowLabels = isNarrow();
+
   function refreshLabel(w, animate = false) {
     const g = w.game;
     w.decoded = !w.encrypted && progress.isDecoded(w.id);
     if (w.encrypted) {
-      labels.setContent(w.id, { name: 'ENCRYPTED SIGNAL', sub: '信号加密中 · 无法解析', unknown: true, aria: '加密信号：尚未公开的新游戏。按回车打开档案' });
+      labels.setContent(w.id, { name: narrowLabels ? 'ENCRYPTED' : 'ENCRYPTED SIGNAL', sub: '信号加密中 · 无法解析', unknown: true, aria: '加密信号：尚未公开的新游戏。按回车打开档案' });
     } else if (!w.decoded) {
       labels.setContent(w.id, {
-        name: 'UNKNOWN SIGNAL',
+        name: narrowLabels ? 'UNKNOWN' : 'UNKNOWN SIGNAL',
         sub: caps.mobile ? '未知信号 · 轻点解码' : '未知信号 · 悬停扫描以解码',
         unknown: true,
         aria: `未知信号 ${sigCode(w.index)}。按回车解码并打开档案`,
       });
     } else {
       labels.setContent(w.id, {
-        name: g.titleEn || g.title,
+        name: (narrowLabels && g.titleShort) || g.titleEn || g.title,
         sub: `${g.title} · ${g.genre}`,
         unknown: false,
         animate,
@@ -690,8 +694,8 @@ export async function createExperience(opts) {
       return { info, off, ay, R, L, fitR: R.r <= W - 6, fitL: L.l >= 6 };
     };
     const lay = new Map(pending.map((e) => [e, layoutOf(e)]));
-    // 排序：悬停的最先；然后是贴边、只有一侧放得下的；最后按离镜头远近
-    const rank = (e) => (e === hovered ? 0 : lay.get(e).fitR !== lay.get(e).fitL ? 1 : 2);
+    // 排序：悬停的最先；然后是贴边、只有一侧放得下的；再按离镜头远近。占位的加密信号最后，位置不够时先让出来
+    const rank = (e) => (e === hovered ? 0 : e.encrypted ? 3 : lay.get(e).fitR !== lay.get(e).fitL ? 1 : 2);
     pending.sort((a, b) => rank(a) - rank(b) || lay.get(a).info.dist - lay.get(b).info.dist);
     // 星球本身也是障碍物：标签不能盖住任何星球，否则点那颗星球会误点到标签
     const placed = pending.map((e) => {
@@ -973,6 +977,10 @@ export async function createExperience(opts) {
     galaxy.setPixelRatio(pr);
     worlds.forEach((n) => n.setPixelRatio(pr));
     radar.resize();
+    if (narrowLabels !== isNarrow()) {
+      narrowLabels = !narrowLabels;
+      worlds.forEach((w) => refreshLabel(w));
+    }
     labels.remeasure();
   };
   stage.onResize(onResize);

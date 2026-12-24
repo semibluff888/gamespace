@@ -43,11 +43,11 @@ npm run deploy -- -Server <服务器>   # 构建并发布到 VPS（见 DEPLOY.md
    },
    ```
 
-   - `world.style` 可选 `casino` / `racing` / `horror` / `ink` / `encrypted` / `gas`。`gas` 是通用星球，配三个颜色即可。
+   - `world.style` 可选 `casino` / `racing` / `horror` / `ink` / `city` / `encrypted` / `gas`。`gas` 是通用星球，配三个颜色即可。
    - 链接留空的按钮不会显示；三个都为空时显示「链接待补充」。
    - 想预告一款未公开的新作：写 `status: 'encrypted'`，它会显示为一颗解不开的加密信号。
 
-2. 放截图到 `public/games/<id>/`：`cover.webp`（16:9 封面）、`shot-N.webp`，以及可选的缩略图 `shot-N.thumb.webp`（没有缩略图时自动用原图）。也可以把原图路径加进 `scripts/optimize-images.mjs` 的 `SOURCES`，再运行 `npm run images` 自动压缩生成。德州扑克与格斗游戏的截图原图（以及当时的截图脚本）放在本机的 `captures/`，不进 Git。
+2. 放截图到 `public/games/<id>/`：`cover.webp`（16:9 封面）、`shot-N.webp`，以及可选的缩略图 `shot-N.thumb.webp`（没有缩略图时自动用原图）。也可以把原图路径加进 `scripts/optimize-images.mjs` 的 `SOURCES`，再运行 `npm run images` 自动压缩生成。德州扑克、格斗与跑酷游戏的截图原图（以及当时的截图脚本）放在本机的 `captures/`，不进 Git。
 
 老访客再次访问时，新作品会显示为带 `NEW SIGNAL` 标记的未知信号；全景镜头会根据星球分布自动挑选不互相遮挡的角度；开发模式下 `games.js` 填错字段会在浏览器控制台提示。
 
@@ -133,7 +133,7 @@ src/
   data/games.js            ★ 作品清单
   data/site.js             站点配置
   data/themes.js           星图配色（背景星云 / 星系盘 / 星空的色调参数）
-  scene/                   3D 场景：渲染与后期、相机、星空、星云、星系尘埃盘、中心黑洞（光线弯折后期效果）、星球与 6 种风格预设
+  scene/                   3D 场景：渲染与后期、相机、星空、星云、星系尘埃盘、中心黑洞（光线弯折后期效果）、星球与 7 种风格预设
   ui/                      HUD、标签、准星、档案、雷达、开场、终端、列表渲染
   systems/                 解码进度、音效合成、配色、GitHub Release、能力检测、存储
   styles/                  样式

@@ -4,12 +4,13 @@
  * 字段说明（? 为可选）：
  *   id          唯一短 id（小写字母、数字、-），用于网址深链接 #id 和终端命令
  *   title       中文名（主标题）            titleEn   英文名（HUD 显示）
+ *   titleShort? 英文短名：手机星图标签用，英文名超过约 16 个字母时建议填写
  *   genre       类型                        tagline   一句话简介
  *   description 详细介绍
  *   platforms   平台，如 ['Web', 'Windows']  modes     模式，如 ['单人', '在线多人']
  *   engine      引擎 / 技术
  *   world       星球外观：{ style, accent?, palette?, size?, ring? }
- *               style 可选：casino | racing | horror | ink | encrypted | gas（通用，配 palette 三色即可）
+ *               style 可选：casino | racing | horror | ink | city | encrypted | gas（通用，配 palette 三色即可）
  *   links       { play?, download?, source? } —— 留空的按钮不显示；都为空时显示「链接待补充」
  *   cover?      封面图（相对 public/）        shots?    截图列表；缩略图约定为同名 .thumb.webp
  *   version?    手写版本号                    updated?  手写更新日期（YYYY-MM-DD）
@@ -117,6 +118,32 @@ export const games = [
       'games/duel/shot-2.webp',
       'games/duel/shot-3.webp',
       'games/duel/shot-4.webp',
+    ],
+  },
+  {
+    id: 'swift',
+    title: '雨燕·夜上海',
+    titleEn: 'SWIFT · SHANGHAI NIGHTS',
+    titleShort: 'SWIFT',
+    genre: '3D 电影感跑酷',
+    tagline: '雨燕，从不落地。天亮之前，登上上海之巅。',
+    description:
+      '近未来的上海，雨夜。你是信使「雨燕」：从浦西弄堂的屋顶出发，踩着磁浮列车渡过黄浦江，在陆家嘴的玻璃峡谷里躲开炮艇，赶在天亮前登上上海中心的塔冠。四章剧情之外，还有每天换一条路线的「无尽夜奔」、排行榜、衣橱和拍照模式。支持键盘、手柄与触屏，中英文界面，推荐最新版 Chrome 或 Edge。',
+    platforms: ['Web'],
+    modes: ['单人', '四章剧情', '无尽夜奔', '排行榜'],
+    engine: 'Three.js · WebGPU',
+    world: { style: 'city', accent: '#8ef3ff' },
+    links: {
+      play: 'https://run.8201128.xyz/',
+      download: '',
+      source: '',
+    },
+    cover: 'games/swift/cover.webp',
+    shots: [
+      'games/swift/shot-1.webp',
+      'games/swift/shot-2.webp',
+      'games/swift/shot-3.webp',
+      'games/swift/shot-4.webp',
     ],
   },
   {

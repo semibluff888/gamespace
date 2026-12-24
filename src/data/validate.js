@@ -1,5 +1,5 @@
 /** 开发模式下校验 games.js，发现问题在控制台提示（不影响页面运行） */
-const STYLES = ['casino', 'racing', 'horror', 'ink', 'encrypted', 'gas'];
+const STYLES = ['casino', 'racing', 'horror', 'ink', 'city', 'encrypted', 'gas'];
 
 export function validateGames(games) {
   const problems = [];
