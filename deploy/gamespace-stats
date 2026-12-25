@@ -1,0 +1,5 @@
+#!/bin/sh
+# 查看访问量和各作品的赞 / 踩（在服务器上用 root 执行）：gamespace-stats [天数]，默认最近 14 天。
+# 安装：install -m 0755 /opt/gamespace-api/current/deploy/gamespace-stats /usr/local/bin/
+# 用 gamespace 用户的身份运行：以 root 打开数据库可能留下 root 所有的文件，服务就写不进去了
+cd /var/lib/gamespace-api && exec runuser -u gamespace -- env STATS_DB=/var/lib/gamespace-api/stats.db /usr/bin/node /opt/gamespace-api/current/server/report.mjs "$@"

@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { escapeHtml as esc, STATUS, deriveStatus, actionsFor, thumbOf } from './listMarkup.js';
+import { escapeHtml as esc, STATUS, deriveStatus, actionsFor, thumbOf, votesHTML } from './listMarkup.js';
 import { scrambleTo } from './scramble.js';
 
 const isSheet = () => window.matchMedia('(max-width: 760px)').matches;
@@ -8,7 +8,7 @@ const isSheet = () => window.matchMedia('(max-width: 760px)').matches;
  * 档案面板：桌面端右侧面板，手机端底部抽屉。
  * 「启动」是真实的 <a href>：普通左键点击交给 onLaunch 播放跃迁，Ctrl/中键等保持浏览器默认行为。
  */
-export function createDossier(root, { onClose, onPrev, onNext, onLaunch, onReset }) {
+export function createDossier(root, { onClose, onPrev, onNext, onLaunch, onReset, votes }) {
   let current = null;
   let lastFocus = null;
   let isOpen = false;
@@ -125,7 +125,7 @@ export function createDossier(root, { onClose, onPrev, onNext, onLaunch, onReset
         ${specsHTML}
         ${game.note ? `<p class="dossier__note">※ ${esc(game.note)}</p>` : ''}
       </div>
-      <div class="dossier__actions">${actionsHTML(game)}</div>
+      <div class="dossier__actions">${actionsHTML(game)}${votesHTML(game)}</div>
       ${navHTML(ctx.index, ctx.total)}`;
   }
 
@@ -149,7 +149,7 @@ export function createDossier(root, { onClose, onPrev, onNext, onLaunch, onReset
       </header>
       <div class="dossier__scroll">
         <div class="dossier__msg">${msg}</div>
-        <div class="dossier__stats"><span>DECODED ${ctx.decoded}/${ctx.total}</span><span>FIRST LINK ${esc(ctx.firstLink)}</span><span>WORLDS ${ctx.worlds}</span></div>
+        <div class="dossier__stats"><span>DECODED ${ctx.decoded}/${ctx.total}</span><span>FIRST LINK ${esc(ctx.firstLink)}</span><span>WORLDS ${ctx.worlds}</span>${ctx.visits ? `<span>VISITS ${ctx.visits.toLocaleString('en-US')}</span><span>VISITORS ${ctx.visitors.toLocaleString('en-US')}</span>` : ''}</div>
         <button type="button" class="dossier__reset" data-action="reset">重置探索进度（重新体验解码）</button>
       </div>
       ${links ? `<div class="dossier__actions">${links}</div>` : ''}`;
@@ -161,6 +161,7 @@ export function createDossier(root, { onClose, onPrev, onNext, onLaunch, onReset
     isOpen = true;
     root.style.setProperty('--dc', accent);
     root.innerHTML = `<div class="dossier__frame">${html}</div>`;
+    votes?.sync(root);
     root.classList.add('is-open');
     root.setAttribute('aria-hidden', 'false');
     root.setAttribute('role', 'dialog');

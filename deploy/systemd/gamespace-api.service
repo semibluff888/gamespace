@@ -1,0 +1,65 @@
+# =============================================================================
+#  gamespace-api.service —— 游戏星图的访问统计与投票服务（Node，只监听本机 5175 端口，由 Nginx 转发 /api/）
+#  它停了也不影响网站：页面由 Nginx 直接发，只是访问数和赞 / 踩按钮不显示。
+#
+#  安装步骤见 DEPLOY.md 第 7 步。常用命令：
+#    systemctl status gamespace-api
+#    journalctl -u gamespace-api -f       # 实时日志
+#    gamespace-stats                      # 查看访问量和各作品的赞 / 踩
+#
+#  目录：
+#    /opt/gamespace-api/current           当前版本（软链接），root 所有，服务只读
+#    /var/lib/gamespace-api/stats.db      数据库，由下面的 StateDirectory 自动建目录，发布不会碰它
+# =============================================================================
+
+[Unit]
+Description=Gamespace visit counter and votes (Node)
+After=network.target
+
+[Service]
+Type=simple
+User=gamespace
+Group=gamespace
+WorkingDirectory=/opt/gamespace-api/current
+ExecStart=/usr/bin/node --max-old-space-size=64 server/main.mjs
+
+Environment=NODE_ENV=production
+# 只监听本机：外网进不来，只能经过 Nginx。程序也只相信本机 Nginx 写的访客 IP
+Environment=HOST=127.0.0.1
+Environment=PORT=5175
+Environment=STATS_DB=/var/lib/gamespace-api/stats.db
+# 可以投票的作品名单，网站每次发布时更新
+Environment=GAMES_FILE=/var/www/gamespace/current/games.json
+# 改成 1 并重启服务，网页就会公开显示踩的数量（改完执行 systemctl daemon-reload && systemctl restart gamespace-api）
+Environment=SHOW_DOWN=0
+
+# 崩溃后 3 秒自动重启；停止时等正在处理的请求收尾
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+
+# 平时约 50 MB。超过上限就重启它，不挤占同一台机器上的其他服务
+MemoryMax=128M
+
+StateDirectory=gamespace-api
+StateDirectoryMode=0750
+UMask=0027
+
+# ---- 安全加固，和同机的 swift.service 相同 ----
+# 注意：systemd 的注释必须单独占一行，写在值后面会让整行失效。
+NoNewPrivileges=yes
+# 整个文件系统只读，只有 /var/lib/gamespace-api 可写
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+# 不要加 MemoryDenyWriteExecute=yes，Node 会起不来
+
+[Install]
+WantedBy=multi-user.target

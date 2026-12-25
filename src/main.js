@@ -7,6 +7,7 @@ import './styles/hud.css';
 import './styles/labels.css';
 import './styles/dossier.css';
 import './styles/list.css';
+import './styles/votes.css';
 import './styles/boot.css';
 import './styles/terminal.css';
 
@@ -17,9 +18,11 @@ import { detectCapabilities, decideMode, initialQuality } from './systems/capabi
 import { createProgress } from './systems/progress.js';
 import { createAudio } from './systems/audio.js';
 import { createThemes } from './systems/theme.js';
+import { createPulse } from './systems/pulse.js';
 import { createBoot } from './ui/boot.js';
 import { createHud } from './ui/hud.js';
 import { createToasts } from './ui/toast.js';
+import { createVotes } from './ui/votes.js';
 
 if (import.meta.env.DEV) validateGames(games);
 
@@ -36,6 +39,12 @@ let loading = null;
 let switching = false;
 
 const hud = createHud({ site, progress, audio, themes, onToggleView: () => toggleMode() });
+
+// 访问统计与投票：连不上后端时什么都不显示，也不影响其他功能
+const pulse = createPulse();
+const votes = createVotes({ pulse, games, toasts, audio });
+pulse.onChange((d) => hud.setVisits(d.visits));
+pulse.hello();
 
 const boot = createBoot(document.getElementById('boot'), {
   brand: site.brand,
@@ -64,6 +73,8 @@ function ensureExperience(onProgress = () => {}) {
         themes,
         hud,
         toasts,
+        pulse,
+        votes,
         onProgress,
         requestMode: (m) => setMode(m),
       });

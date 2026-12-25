@@ -1,4 +1,4 @@
-# 每次推送 / 提 PR 时在 GitHub 上构建一遍，确保 main 分支随时可以部署。
+# 每次推送 / 提 PR 时在 GitHub 上跑一遍后端测试和构建，确保 main 分支随时可以部署。
 # 网站本身部署在自己的 VPS 上（见 DEPLOY.md），这里不负责发布。
 name: CI
 
@@ -18,4 +18,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npm run build

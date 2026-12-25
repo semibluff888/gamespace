@@ -27,7 +27,7 @@ const ORIGIN = new Vector3();
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 
 export async function createExperience(opts) {
-  const { canvas, games, site, caps, quality, progress, audio, themes, hud, toasts, onProgress = () => {}, requestMode } = opts;
+  const { canvas, games, site, caps, quality, progress, audio, themes, hud, toasts, pulse, votes, onProgress = () => {}, requestMode } = opts;
   const isSheet = () => window.matchMedia('(max-width: 760px)').matches;
   const timings = {};
   let t0 = performance.now();
@@ -125,6 +125,7 @@ export async function createExperience(opts) {
       unfocus();
       toasts.show({ k: 'RESET', v: '探索进度已重置，所有信号重新加密', tone: 'alert' });
     },
+    votes,
   });
   const picker = new Picker(camera, canvas, {
     getTargets: () => entities.map((e) => e.hit),
@@ -384,6 +385,8 @@ export async function createExperience(opts) {
         total: progress.total,
         firstLink: formatDate(progress.firstVisitAt),
         worlds: worlds.filter((w) => !w.encrypted).length,
+        visits: pulse.data?.visits,
+        visitors: pulse.data?.visitors,
       });
     });
   }
@@ -835,6 +838,20 @@ export async function createExperience(opts) {
           progress.allDecoded() ? '所有信号已解码。星系核心有一条留言（about）。' : '提示：把指针停在信号上片刻即可解码。',
           progress.allDecoded() ? 't-gold' : 't-dim',
         );
+      },
+    },
+    stats: {
+      desc: '累计访问与点赞',
+      run: (a, io) => {
+        const d = pulse.data;
+        if (!d) return io.print('统计服务暂时连不上。', 't-err');
+        io.print(`累计访问 ${d.visits.toLocaleString('en-US')} 人次 · ${d.visitors.toLocaleString('en-US')} 位访客${d.since ? `（自 ${d.since} 起）` : ''}`, 't-hi');
+        worlds.forEach((w) => {
+          const v = d.votes[w.id];
+          if (!v) return;
+          const down = v.down === undefined ? '' : `  踩 ${String(v.down).padEnd(5)}`;
+          io.print(`  ${sigCode(w.index)}  赞 ${String(v.up).padEnd(5)}${down}  ${w.decoded ? w.game.title : '??? 未解码'}`, w.decoded ? '' : 't-dim');
+        });
       },
     },
     about: {

@@ -1,0 +1,96 @@
+/* 赞 / 踩：颜色由所在容器的 --vc 决定（档案用 --dc，列表卡片用 --card-accent） */
+.votes {
+  display: none;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* 连上后端（src/ui/votes.js 设置 data-pulse）才显示 */
+html[data-pulse] .votes:not([hidden]) {
+  display: flex;
+}
+
+.dossier__actions .votes {
+  --vc: var(--dc);
+}
+
+.lv-card__actions .votes {
+  --vc: var(--card-accent);
+}
+
+.vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--text-dim);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.vote:hover {
+  color: #fff;
+}
+
+.vote svg {
+  width: 19px;
+  height: 19px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition: fill 0.2s, transform 0.3s var(--ease-out);
+}
+
+.vote:active svg {
+  transform: scale(0.86);
+}
+
+.vote__n {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.vote[aria-pressed='true'] {
+  color: var(--vc);
+}
+
+.vote[aria-pressed='true'] svg {
+  fill: color-mix(in srgb, var(--vc) 32%, transparent);
+}
+
+/* 多了赞 / 踩之后，同一排放不下时先收起按钮上的英文小字 */
+.dossier__actions,
+.lv-card__body {
+  container-type: inline-size;
+}
+
+@container (max-width: 470px) {
+  html[data-pulse] .btn:not(.btn--primary) .btn__en {
+    display: none;
+  }
+}
+
+@container (max-width: 380px) {
+  html[data-pulse] .btn .btn__en {
+    display: none;
+  }
+}
+
+/* 360px 宽的手机：两个按钮加赞 / 踩仍排得下一排 */
+@container (max-width: 345px) {
+  html[data-pulse] .btn {
+    padding: 0 11px;
+  }
+
+  .vote {
+    gap: 5px;
+    padding: 0 6px;
+  }
+}

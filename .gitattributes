@@ -3,6 +3,8 @@
 # 要拷到 Linux 服务器上用的文件：固定 LF 换行
 *.conf text eol=lf
 *.sh   text eol=lf
+*.service text eol=lf
+deploy/gamespace-stats text eol=lf
 
 # Windows PowerShell 脚本（带 BOM 的 UTF-8）
 *.ps1  text eol=crlf

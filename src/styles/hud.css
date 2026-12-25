@@ -58,6 +58,20 @@
   opacity: 0.8;
 }
 
+.hud-visits {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.hud-visits b {
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
 .hud-status {
   display: inline-flex;
   align-items: center;
@@ -566,6 +580,11 @@ html[data-state='warp'] .hud {
   .hud-brand__sub [data-site='station'],
   .hud-brand__sub .hud-sep {
     display: none;
+  }
+
+  .hud-visits {
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
   }
 
   .hud-status {

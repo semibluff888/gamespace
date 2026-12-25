@@ -3,12 +3,14 @@
 目标：通过 `https://games.8201128.xyz` 访问这个网站。
 
 ```
-访客浏览器 ──HTTPS──▶ VPS 上的 Nginx（443，Let's Encrypt 证书）──▶ /var/www/gamespace/current/
-                                                                  （读取 dist/ 里的静态文件）
+访客浏览器 ──HTTPS──▶ VPS 上的 Nginx（443，Let's Encrypt 证书）─┬─ 网页 ──▶ /var/www/gamespace/current/（dist/ 里的静态文件）
+                                                                └─ /api/ ─▶ Node 127.0.0.1:5175 ─▶ /var/lib/gamespace-api/stats.db
 Cloudflare 只负责 DNS 解析（灰色云）：games.8201128.xyz → VPS 的 IP
 ```
 
-这个网站是**纯静态**的：`npm run build` 生成的 `dist/` 里只有 HTML / JS / CSS / 图片 / 音频，服务器上不需要 Node.js，也不需要数据库。Nginx 只负责把这些文件发给浏览器。
+网页部分是**纯静态**的：`npm run build` 生成的 `dist/` 里只有 HTML / JS / CSS / 图片 / 音频，Nginx 只负责把这些文件发给浏览器。
+
+累计访问和赞 / 踩需要存数据，由一个很小的 Node 服务负责（第 7 步，可选）：不装它，网站照常运行，只是不显示访问数和投票按钮。
 
 **为什么不开 Cloudflare 代理（橙色云）**：Cloudflare 免费版在中国大陆没有节点，开了代理后，大陆访客会先绕到 Cloudflare 的海外节点（常见是美国西海岸），VPS 的优化线路就用不上了。灰色云让访客直接连 VPS。代价是没有 CDN 缓存和 DDoS 防护、VPS 的 IP 公开，HTTPS 证书也要自己在 VPS 上配置，这正是本文的主要内容。
 
@@ -19,10 +21,11 @@ Cloudflare 只负责 DNS 解析（灰色云）：games.8201128.xyz → VPS 的 I
 4. [HTTPS 证书（Let's Encrypt + acme.sh）](#4-https-证书lets-encrypt--acmesh)
 5. [游戏星图站点配置](#5-游戏星图站点配置)
 6. [发布网站](#6-发布网站)
-7. [验证](#7-验证)
-8. [日常更新](#8-日常更新)
-9. [常见问题](#9-常见问题)
-10. [附录](#附录)
+7. [访问统计与投票服务](#7-访问统计与投票服务)
+8. [验证](#8-验证)
+9. [日常更新](#9-日常更新)
+10. [常见问题](#10-常见问题)
+11. [附录](#附录)
 
 ---
 
@@ -256,6 +259,8 @@ nginx -t && systemctl reload nginx
 | `gzip ...` | 压缩 JS / CSS / SVG，传输体积减少约 70% |
 | `map $uri $gamespace_cache_control` | 按路径决定缓存时间：带哈希的 `/assets/` 永久缓存，图片 1 天，`index.html` 每次都向服务器确认 |
 | 一组 `add_header` | 安全响应头，包括内容安全策略（CSP），只允许加载本站资源和 GitHub API |
+| `location /api/` + `limit_req` | 把访问统计与投票的请求转给本机的 Node 服务（第 7 步），并按 IP 限制请求频率 |
+| 三个 `/kof2077/` 开头的 location | KOF2077 的自动更新和安装包下载，文件在 `/srv/kof2077/`，由 KOF2077 项目维护 |
 | `location ~ /\.` | 禁止访问 `.git`、`.env` 这类隐藏文件 |
 
 > 值得记住的 Nginx 坑：
@@ -295,7 +300,49 @@ ln -sfn /var/www/gamespace/releases/<上一个版本> /var/www/gamespace/current
 
 改完立即生效，不需要重载 Nginx。
 
-## 7. 验证
+## 7. 访问统计与投票服务
+
+代码在 `server/`，用 Node 自带的 SQLite，不需要 `npm install`，但要求 **Node ≥ 22.13**（`node -v` 查看）。
+
+**第一次安装**。在 VPS 上建一个专用的系统用户，服务以它的身份运行，出了问题也碰不到别的东西：
+
+```bash
+useradd --system --home-dir /var/lib/gamespace-api --no-create-home --shell /usr/sbin/nologin gamespace
+install -d -m 0755 /opt/gamespace-api
+```
+
+在本机的项目目录里上传代码：
+
+```powershell
+npm run deploy -- -Server gamesvps -Api
+```
+
+第一次会提示 `gamespace-api.service is not installed yet`，这是正常的。回到 VPS 上安装服务和查看数据的命令：
+
+```bash
+cp /opt/gamespace-api/current/deploy/systemd/gamespace-api.service /etc/systemd/system/
+install -m 0755 /opt/gamespace-api/current/deploy/gamespace-stats /usr/local/bin/
+systemctl daemon-reload                          # 让 systemd 读到新的服务文件
+systemctl enable --now gamespace-api             # 开机自启，并立即启动
+curl -s http://127.0.0.1:5175/api/health         # {"ok":true,"games":5}
+```
+
+`games` 是可以投票的作品数，来自网站构建时输出的 `games.json`；还没发布过带这个文件的网站时是 0，发布后几秒内自动更新。
+
+然后上传第 5 步的 Nginx 配置（里面已经有 `location /api/`），`nginx -t && systemctl reload nginx`，再从外网检查 `curl https://games.8201128.xyz/api/health`。
+
+**以后**：只有改了 `server/` 才需要再执行一次 `npm run deploy -- -Server gamesvps -Api`，脚本会重启服务并做健康检查，不正常就自动退回上一个版本。更新网站、新增作品都不用动它。
+
+**查看数据**（在 VPS 上）：
+
+```bash
+gamespace-stats          # 累计人次和访客、最近 14 天、各作品的赞和踩
+gamespace-stats 60       # 最近 60 天
+```
+
+**备份**：`sqlite3 /var/lib/gamespace-api/stats.db ".backup '/root/stats-$(date +%F).db'"`。不要直接复制 `stats.db`：最近的改动可能还在旁边的 `-wal` 文件里。
+
+## 8. 验证
 
 ```bash
 curl -I https://games.8201128.xyz
@@ -328,15 +375,20 @@ tail -f /var/log/nginx/gamespace.access.log
 
 **可选：开启 HSTS**。等证书自动续期成功过一次之后，可以取消站点配置里 `Strict-Transport-Security` 那一行的注释。开启后浏览器会记住“这个域名只走 HTTPS”；但证书一旦失效，访客连“继续访问”的按钮都没有，所以不要急着开。
 
-## 8. 日常更新
+## 9. 日常更新
 
 1. 修改代码或 `src/data/games.js`，本地 `npm run dev` 预览；
 2. 提交并推送到 GitHub（`git push`），仓库里的 CI 会自动构建一遍，确认没有问题；
 3. 发布：`npm run deploy -- -Server gamesvps`。
 
-修改 Nginx 配置后，记得重新上传，并执行 `nginx -t && systemctl reload nginx`。
+修改 Nginx 配置后，记得重新上传，并执行 `nginx -t && systemctl reload nginx`。上传前先和服务器上的那份对比一下，别的项目（例如 KOF2077）可能直接在服务器上加过内容：
 
-## 9. 常见问题
+```powershell
+ssh gamesvps cat /etc/nginx/sites-available/games.8201128.xyz.conf > $env:TEMP\live.conf
+git diff --no-index --ignore-space-at-eol $env:TEMP\live.conf deploy\nginx\games.8201128.xyz.conf
+```
+
+## 10. 常见问题
 
 | 现象 | 原因与解决 |
 |---|---|
@@ -347,6 +399,7 @@ tail -f /var/log/nginx/gamespace.access.log
 | 403 Forbidden | `current` 软链接不存在或指向空目录（还没发布过）；或者手动拷贝的文件 Nginx 读不到（发布脚本已设置权限） |
 | acme.sh 报 `Verify error` / `Timeout during connect` | 公网访问不到 80 端口（安全组、防火墙），或者兜底站点被停用了。`curl -I http://games.8201128.xyz/.well-known/acme-challenge/x` 应该返回 404，而不是连不上 |
 | acme.sh 报 `tcp port 80 is already used` | 这张证书还是 standalone 模式，按 4.4 改成 webroot |
+| 访问数和赞 / 踩按钮不见了 | 后端没有响应。`systemctl status gamespace-api` 看服务是否在运行，`journalctl -u gamespace-api -n 50` 看日志；`curl -i https://games.8201128.xyz/api/health` 返回 502 就是服务没启动 |
 | 刚 reload 完，测试结果不对 | 旧 worker 进程还在处理请求，等一两秒再测 |
 | 替换了同名截图，网页上还是旧图 | 图片缓存 1 天；浏览器强制刷新（Ctrl + F5），或者换个文件名 |
 | 本机解析出 `198.18.x.x` | 代理软件的 fake-ip，不影响访客，见第 2 步 |

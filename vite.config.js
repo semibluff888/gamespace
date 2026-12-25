@@ -15,6 +15,11 @@ function portalHtml() {
     configResolved(config) {
       root = config.root;
     },
+    /** 作品 id 名单：后端（server/）据此判断哪些作品可以投票，所以新增作品只要重新发布网站 */
+    async generateBundle() {
+      const [{ games }, { isPlayable }] = await Promise.all([load('src/data/games.js'), load('src/ui/listMarkup.js')]);
+      this.emitFile({ type: 'asset', fileName: 'games.json', source: JSON.stringify({ ids: games.filter(isPlayable).map((g) => g.id) }) });
+    },
     transformIndexHtml: {
       order: 'post',
       async handler(html) {
@@ -31,6 +36,9 @@ function portalHtml() {
   };
 }
 
+/** 本地开发 / 预览时把 /api/ 转给本机的后端（npm run api）；没启动后端时访问数和赞 / 踩不显示 */
+const proxy = { '/api': 'http://127.0.0.1:5175' };
+
 export default defineConfig({
   // 相对路径：部署到任意域名或子路径（GitHub Pages、自定义域名、VPS）都可直接使用
   base: './',
@@ -43,9 +51,11 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 5173,
+    proxy,
   },
   preview: {
     host: '127.0.0.1',
     port: 4173,
+    proxy,
   },
 });

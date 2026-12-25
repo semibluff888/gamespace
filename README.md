@@ -101,7 +101,17 @@ npm run deploy -- -Server <服务器>   # 构建并发布到 VPS（见 DEPLOY.md
 | 星图配色 | C（Shift + C 反向） | 右上角按钮 |
 | 控制台 | ~ | — |
 
-控制台命令：`help`、`ls`、`goto <id|序号>`、`launch <id|序号>`、`scan`、`about`、`sound [on|off]`、`bgm [曲目]`、`filter [配色]`、`list`、`reset`、`clear`、`exit`（还有几个隐藏彩蛋）。
+控制台命令：`help`、`ls`、`goto <id|序号>`、`launch <id|序号>`、`scan`、`about`、`sound [on|off]`、`bgm [曲目]`、`filter [配色]`、`stats`、`list`、`reset`、`clear`、`exit`（还有几个隐藏彩蛋）。
+
+## 累计访问与赞 / 踩
+
+左上角（列表视图在标题下方）显示累计访问人次，每个已公开的作品可以点赞或踩。数据由 `server/` 里的小服务保存（Node 自带的 SQLite，不装任何依赖），Nginx 把 `/api/` 转给它；服务没启动或连不上时，访问数和按钮自动隐藏，其他功能不受影响。
+
+- **人次**：同一个浏览器隔 30 分钟以上再来才算新的一次，刷新、从游戏返回都不重复计数；爬虫不计。
+- **投票**：不用登录，每个浏览器对每个作品一票，可以改也可以取消。踩的数量默认不公开（接口也不返回），在服务器上用 `gamespace-stats` 查看；要公开就把 `deploy/systemd/gamespace-api.service` 里的 `SHOW_DOWN` 改成 1。
+- **隐私**：浏览器里只存一个随机标识，服务器只存它的哈希；IP 只在内存里用来限频，不写进数据库（Nginx 的访问日志照常记录 IP，保留 14 天）。
+- **新增作品**：不用动后端。构建时会输出 `games.json`（非加密作品的 id），后端据此判断哪些作品可以投票。
+- **本地调试**：另开一个终端运行 `npm run api`（端口 5175，数据库在 `.data/`），`npm run dev` / `npm run preview` 会自动把 `/api/` 转过去。
 
 ## 背景配乐
 
@@ -125,8 +135,10 @@ index.html                 页面骨架（构建时注入 <head> 元信息与无
 vite.config.js             base './' + portal-html 插件
 public/                    favicon、分享图 og-cover.jpg、各游戏截图 games/<id>/
 scripts/optimize-images.mjs  从各项目导入并压缩截图
-scripts/deploy.ps1         构建并发布到 VPS
-deploy/nginx/              Nginx 站点配置
+scripts/deploy.ps1         构建并发布到 VPS（-Api 发布后端服务）
+server/                    访问统计与投票服务（Node 自带的 SQLite，零依赖）
+tests/                     后端测试（npm test）
+deploy/                    Nginx 站点配置、systemd 单元、gamespace-stats 命令
 DEPLOY.md                  部署指南
 src/
   main.js                  能力检测 → 开场 → 懒加载星图 / 列表视图

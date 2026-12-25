@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  构建网站并发布到自己的 VPS（Nginx 托管的静态站点）。
+  构建网站并发布到自己的 VPS（Nginx 托管的静态站点）；加 -Api 则发布访问统计与投票服务。
 
 .DESCRIPTION
   1. npm run build 生成 dist/
@@ -9,6 +9,10 @@
   4. 只保留最近 <Keep> 个版本（方便回滚）
 
   服务器上的 Nginx 配置 root 指向 <Root>/current（见 deploy/nginx/games.8201128.xyz.conf）。
+  加上 -Api 时只发布 server/ 里的后端服务，不动网站：跑测试 → 上传到 <ApiRoot>/releases/ → 切换 current → 重启服务 →
+  健康检查，不正常就自动退回上一个版本。数据库在服务器的 /var/lib/gamespace-api/，发布和退回都不会碰它。
+  后端很少改动，平时更新网站、新增作品都不需要 -Api。第一次安装见 DEPLOY.md 第 7 步。
+
   需要本机能用 ssh / scp 登录服务器（Windows 10/11 自带 OpenSSH 客户端），建议先配置 SSH 密钥免密登录。
 
 .EXAMPLE
@@ -16,12 +20,16 @@
 .EXAMPLE
   .\scripts\deploy.ps1 -Server myvps -SkipBuild     # myvps 是 ~/.ssh/config 里的主机别名
 .EXAMPLE
+  npm run deploy -- -Server myvps -Api              # 只发布后端服务
+.EXAMPLE
   .\scripts\deploy.ps1 -DryRun                      # 只构建和打包，打印将要执行的远程命令，不连接服务器
 #>
 param(
   [string]$Server = $env:GAMESPACE_SERVER,
   [string]$Root = '/var/www/gamespace',
+  [string]$ApiRoot = '/opt/gamespace-api',
   [int]$Keep = 3,
+  [switch]$Api,
   [switch]$SkipBuild,
   [switch]$DryRun
 )
@@ -52,6 +60,72 @@ if (-not $Server) { $Server = 'user@your-vps' }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $projectRoot
+
+# 发布后端服务（-Api）
+if ($Api) {
+  Write-Step '后端测试'
+  Invoke-Checked 'npm' @('test')
+
+  $release = Get-Date -Format 'yyyyMMdd-HHmmss'
+  $archive = Join-Path ([IO.Path]::GetTempPath()) "gamespace-api-$release.tgz"
+  $remoteArchive = "/tmp/gamespace-api-$release.tgz"
+  Write-Step '打包 server/ 和 deploy/'
+  Invoke-Checked 'tar' @('-czf', $archive, '-C', $projectRoot, 'server', 'deploy/gamespace-stats', 'deploy/systemd')
+
+  $remoteScript = @'
+set -euo pipefail
+ROOT='__ROOT__'; REL='__REL__'; ARCHIVE='__ARCHIVE__'; KEEP=__KEEP__
+UNIT=gamespace-api
+NEW="$ROOT/releases/$REL"
+trap 'rm -f "$ARCHIVE"' EXIT
+OLD=$(readlink "$ROOT/current" || true)
+mkdir -p "$NEW"
+tar -xzf "$ARCHIVE" -C "$NEW" --no-same-owner
+chmod -R u=rwX,go=rX "$NEW"
+
+point() { ln -sfn "$1" "$ROOT/current.tmp"; mv -Tf "$ROOT/current.tmp" "$ROOT/current"; }
+# 重启服务，每秒检查一次；连续三次正常才算数，免得把刚起来就崩溃的当成好的
+start() {
+    systemctl restart "$UNIT" || return 1
+    local n=0
+    for _ in $(seq 1 15); do
+        sleep 1
+        case "$(curl -fsS --max-time 2 http://127.0.0.1:5175/api/health 2>/dev/null || true)" in
+            *'"ok":true'*) n=$((n + 1)); if [ $n -ge 3 ]; then return 0; fi ;;
+            *) n=0 ;;
+        esac
+    done
+    return 1
+}
+
+point "$NEW"
+if ! systemctl cat "$UNIT" >/dev/null 2>&1; then
+    echo "OK: files are in place, but $UNIT.service is not installed yet (see DEPLOY.md, step 7)"
+elif start; then
+    echo "OK: $UNIT $REL is live"
+else
+    echo "!!! $REL did not start, recent logs:"
+    journalctl -u "$UNIT" -n 20 --no-pager || true
+    if [ -n "$OLD" ] && [ -d "$OLD" ]; then
+        point "$OLD"
+        if start; then echo "!!! rolled back to ${OLD##*/}"; else echo "!!! rolled back to ${OLD##*/}, but it is not healthy either"; fi
+        rm -rf -- "$NEW"
+    fi
+    exit 1
+fi
+cd "$ROOT/releases" && ls -1 | sort | head -n -"$KEEP" | xargs -r rm -rf --
+'@
+  $remoteScript = $remoteScript.Replace('__ROOT__', $ApiRoot).Replace('__REL__', $release).Replace('__ARCHIVE__', $remoteArchive).Replace('__KEEP__', "$Keep").Replace("`r", '')
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($remoteScript))
+  try {
+    Write-Step "上传到 ${Server}:$remoteArchive"
+    Invoke-Remote 'scp' @($archive, "${Server}:$remoteArchive")
+    Write-Step "切换服务器上的后端 → $release"
+    Invoke-Remote 'ssh' @($Server, "echo $encoded | base64 -d | bash")
+  } finally { Remove-Item $archive -ErrorAction SilentlyContinue }
+  Write-Step '完成'
+  return
+}
 
 # 1. 构建
 if (-not $SkipBuild) {

@@ -85,6 +85,16 @@ export function renderHeadMeta(site, games) {
     .join('\n    ');
 }
 
+const THUMB = '<path d="M7.6 10.6 11.6 3h.5a2 2 0 0 1 1.9 2.5l-1 4.1h6.1a1.6 1.6 0 0 1 1.55 2l-1.85 7.4a2 2 0 0 1-1.95 1.5H7.6z" /><path d="M3.4 10.6h4.2v9.9H3.4z" />';
+
+/** 赞 / 踩按钮。票数和选中状态由 src/ui/votes.js 填；连不上后端（或没有 JS）时由 CSS 隐藏 */
+export function votesHTML(game) {
+  if (!isPlayable(game)) return '';
+  const button = (v, word, svg) =>
+    `<button type="button" class="vote" data-vote="${v}" aria-pressed="false" aria-label="${word}：${escapeHtml(game.title)}"><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg><span class="vote__n">${word}</span></button>`;
+  return `<div class="votes" data-votes="${escapeHtml(game.id)}" role="group" aria-label="评价">${button(1, '赞', THUMB)}${button(-1, '踩', `<g transform="rotate(180 12 12)">${THUMB}</g>`)}</div>`;
+}
+
 function renderActions(game, cls = 'btn') {
   const actions = actionsFor(game);
   if (!actions.length) {
@@ -124,7 +134,7 @@ export function renderListHTML(games, site) {
           <p class="lv-card__en">${escapeHtml(g.titleEn || '')}</p>
           <p class="lv-card__genre">${meta}</p>
           <p class="lv-card__tagline">${escapeHtml(g.tagline || '')}</p>
-          <div class="lv-card__actions">${renderActions(g)}</div>
+          <div class="lv-card__actions">${renderActions(g)}${votesHTML(g)}</div>
         </div>
       </li>`;
     })
@@ -138,6 +148,7 @@ export function renderListHTML(games, site) {
         <p class="lv__kicker">${escapeHtml(site.brand)} <span>//</span> ${escapeHtml(site.station)}</p>
         <h1 class="lv__title">${escapeHtml(site.listTitle || site.subtitle)}</h1>
         <p class="lv__desc">${escapeHtml(site.description)}</p>
+        <p class="lv__visits" data-visits hidden>累计访问 <b>0</b> 人次</p>
       </header>
       <ul class="lv__grid">${cards}
       </ul>

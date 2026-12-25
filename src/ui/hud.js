@@ -229,10 +229,18 @@ export function createHud({ site, progress, audio, themes, onToggleView }) {
   }
 
   const statusText = document.querySelector('[data-status-text]');
+  const visitsEls = document.querySelectorAll('[data-visits]');
 
   return {
     setDecoded,
     setView,
+    /** 累计访问：星图里在品牌名下方，列表里在标题下方 */
+    setVisits(n) {
+      visitsEls.forEach((el) => {
+        el.querySelector('b').textContent = n.toLocaleString('en-US');
+        el.hidden = false;
+      });
+    },
     setReadout,
     noteInteraction,
     get filterOpen() {
